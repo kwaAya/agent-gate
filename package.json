@@ -1,0 +1,10 @@
+{
+  "name": "agent-gate",
+  "version": "1.0.0",
+  "description": "Local agent approval server for Kiro and future AI agents",
+  "scripts": {
+    "start": "bun run server/index.ts",
+    "dev": "bun --watch run server/index.ts"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,67 @@
+[
+  {
+    "id": "1796776290450-z1p9d6",
+    "agent": "kiro",
+    "tool": "fs_write",
+    "params": {
+      "path": "c:\\nonesi lodge\\.agents\\audit-agent-gate.md",
+      "text": "# Agent Gate ?�� Full Audit Report\n\n**Date:** 2026-12-09  \n**Scope:** `c:\\nonesi lodge\\agent-gate\\`  \n**Auditor:** planning-agent (read-only pass)\n\n---\n\n## Summary\n\nThe core approval flow works end-to-end: the hook reads Kiro's stdin payload correctly, sends to the server, waits for a decision, and returns the right `hookSpecificOutput` JSON. History persists to `history.json`. The font file is present and the server serves it. Most UI features are wired up and functional.\n\n**Seven real issues remain**, ranging from a critical double-approval bug in the hook to cosmetic gaps in the UI. None require architectural changes ?�� all are targeted fixes.\n\n---\n\n## 1. What Works\n\n| Area | Status |\n|---|---|\n| Hook reads `tool_name` / `tool_input` / `session_id` from Kiro's stdin | ?�� Correct |\n| Hook filters to `SENSITIVE` list and fails-open if server is offline | ?�� Correct |\n| Hook POSTs to `/approve-request` with Bearer token | ?�� Correct |\n| Hook emits `hookSpecificOutput.permissionDecision` on approve and reject | ?�� Correct |\n| Server `/approve-request` ?�� waits on `Promise` ?�� resolves via `/decision/:id` | ?�� Correct |\n| `history.json` written on every decision (up to 500 entries, capped to 200 in memory) | ?�� Correct |\n| `history.json` loaded on server startup ?�� survives restart | ?�� Correct |\n| `PadleCandy.otf` present at `ui/fonts/PadleCandy.otf` | ?�� File exists (35 KB) |\n| Static file handler serves `/fonts/PadleCandy.otf` with `Content-Type: font/otf` | ?�� Correct |\n| WebSocket reconnect: `onclose` ?�� `setTimeout(connect, 3000)` | ?�� Correct |\n| `renderSettings()` populates `#sensitive-tags` and `#auto-tags` | ?�� Correct |\n| Heatmap builds from `history` array correctly | ?�� Correct |\n| Keyboard shortcuts `A` / `R` fire `decide()` on the first queue item | ?�� Correct |\n| Streak counter, confetti, screen shake all wired to `decide()` | ?�� Correct |\n| All DOM IDs referenced in `app.js` exist in `index.html` | ?�� No broken refs |\n| `toggleTheme()` and `toggleSounds()` persist to `localStorage` and re-apply on load | ?�� Correct |\n\n---\n\n## 2. Issues Found\n\n### ISSUE 1 ?�� Double-approval: hook exit code is wrong for the `block` case (Critical)\n\n**File:** `hook/agent-gate-hook.ps1`, lines 86?��90\n\n```powershell\nWrite-Output '{\"hookSpecificOutput\":{\"permissionDecision\":\"block\",...}}'\nexit 2\n```\n\nKiro's hook protocol requires **`exit 0`** when the hook wants to supply a `hookSpecificOutput` decision ?�� including when blocking. A non-zero exit code signals \"hook script error\", which causes Kiro to fall through to its own permission dialog (the second approval the user sees). The hook should `exit 0` in both the approve and block branches; the decision is communicated entirely through the JSON output, not the exit code.\n\n**Fix:** Change `exit 2` to `exit 0` in the reject branch.\n\n---\n\n### ISSUE 2 ?�� `clearLog()` only clears the in-memory array; it does NOT persist the clear to `history.json` (Moderate)\n\n**File:** `ui/app.js`, lines 283?��287\n\n```js\nfunction clearLog() {\n  history = [];\n  renderLog();\n  updateStats();\n}\n```\n\nThe server's `/log` endpoint reads from the in-memory `history` array and from `history.json` on startup. `clearLog()` only empties the client-side `history` variable. On page reload, all entries come back from the server. There is no server-side \"clear history\" endpoint.\n\n**Fix:** Add `DELETE /log` (or `POST /log/clear`) on the server that calls `history.splice(0)` and `saveHistory()`. Wire `clearLog()` in `app.js` to call it before wiping the local array.\n\n---\n\n### ISSUE 3 ?�� `clearLog()` is a client-only wipe that also loses the server's in-memory log (Secondary to above, but distinct)\n\nAfter `clearLog()` runs, the client's `history = []` goes out of sync with the server. If a new decision comes in via WebSocket `decision` event, the code does `history.unshift(...)` only when `existing` is not found ?�� but since the client array is now empty, the entry re-appears. More importantly, `updateStats()` will show 0 until a reload, while the server still has the full history. This inconsistency is a symptom of the same missing endpoint.\n\n---\n\n### ISSUE 4 ?�� Font not applied to body/paragraph text; `PadleCandy` is only on headings/logo (Minor, cosmetic)\n\n**File:** `ui/index.html`\n\nThe `@font-face` for `PadleCandy` is declared and the font file exists. However the CSS only applies it to:\n- `.sidebar-logo-text` (the \"Agent Gate\" title)\n- `.nav-badge`\n- `.empty h3`\n- `.stat-num`\n\nParagraph and body text use `Satoshi` (via `--sans`) or `Geist Mono` (via `--mono`). The user asked for PadleCandy to be used as the primary display font. This may be intentional (PadleCandy is a decorative candy-style font, not suitable for dense body text) but the user has explicitly asked for it. The `--sans` variable could be updated to include `PadleCandy` as first-choice for headings/titles while keeping `Satoshi` for body.\n\n---\n\n### ISSUE 5 ?�� `pushover-status` field in Settings never gets set to \"Configured\" (Minor)\n\n**File:** `ui/index.html`, `ui/app.js`\n\nThe Settings view has:\n```html\n<span id=\"pushover-status\" ...>Not configured</span>\n```\n\n`renderSettings()` in `app.js` populates the tool tag lists but never touches `#pushover-status`. There is no `/status` data fetched that includes Pushover state. The element always shows \"Not configured\" even when credentials are set in `config.ts`.\n\n**Fix:** Either fetch `/status` in `renderSettings()` and add a `pushoverConfigured` boolean to that endpoint's response, or just always show \"Configured via config.ts\" since the token is hardcoded.\n\n---\n\n### ISSUE 6 ?�� History loaded on `init` event is capped at 20 entries; `clearLog()` can't restore them (Minor)\n\n**File:** `server/index.ts`, WebSocket `open` handler, line ~185\n\n```ts\ndata: { queue: Array.from(queue.values()), history: history.slice(0, 20) },\n```\n\nThe initial WebSocket push only sends 20 history items. `refreshAll()` fetches `/log?limit=100`, which is fine. But on first connect (page load), only 20 items populate `history[]` in the client. If the user never clicks Refresh, the stats and log are incomplete. The cap was probably added to avoid large initial payloads, but 20 is too low.\n\n**Fix:** Increase the WebSocket `init` history slice to 100 (matches the refresh call), or fetch `/log` on connect in addition to relying on the WebSocket init event.\n\n---\n\n### ISSUE 7 ?�� `start.bat` kills ALL `bun.exe` processes, not just the agent-gate instance (Low, operational)\n\n**File:** `agent-gate/start.bat`\n\n```bat\ntaskkill /f /im bun.exe >nul 2>&1\n```\n\nThis kills every Bun process on the machine before restarting the server. If another Bun project is running (e.g., a dev server), it gets killed silently. \n\n**Fix:** Use a PID file: write the server PID to `agent-gate.pid`, and read it back in `start.bat` to kill only that process. Alternatively, check the port first with `netstat` and kill only the PID bound to 3141.\n\n---\n\n## 3. No Issues Found (Explicitly Verified)\n\n- **DOM ID mismatches:** Every `getElementById` / `querySelector` call in `app.js` has a matching element in `index.html`. Specifically checked: `queue-container`, `queue-badge`, `log-container`, `status-dot`, `status-text`, `settings-status`, `sensitive-tags`, `auto-tags`, `pushover-status`, `heatmap-container`, `tool-breakdown`, `s-total`, `s-approved`, `s-rejected`, `s-timeout`, `s-pending`, `s-rate`, `toast-stack`, `theme-btn`, `sounds-btn`, `streak-pill` (created dynamically, correctly targets `.topbar-actions`).\n- **WebSocket reconnect:** `onclose` schedules `setTimeout(connect, 3000)`. `onerror` sets the status to disconnected but does not reconnect ?�� however `onclose` always fires after `onerror`, so reconnect still happens.\n- **Heatmap data:** The day index conversion (`day === 0 ? 6 : day - 1`) correctly maps Sunday?��6 for Mon-first grid.\n- **Hook stdin parsing:** `hook-debug.txt` confirms Kiro sends valid JSON with `tool_name`, `tool_input`, `session_id` ?�� matching what the hook extracts.\n- **History persistence:** `history.json` exists and contains a correctly-structured entry. Server loads it via `loadHistory()` on startup.\n- **Approval timeout:** Server-side `scheduleTimeout` runs at `CONFIG.APPROVAL_TIMEOUT_MS` (120 s). Client-side `TIMEOUT_MS = 120_000` matches.\n\n---\n\n## 4. Recommendations (Ordered by Impact)\n\n1. **Fix `exit 2` ?�� `exit 0`** in `hook/agent-gate-hook.ps1` reject branch. This is the root cause of the double-approval problem the user reported. One line change.\n\n2. **Add `DELETE /log` or `POST /log/clear`** on the server; call it from `clearLog()` in `app.js`. Without this, clearing the log is cosmetic only.\n\n3. **Increase WebSocket `init` history slice from 20 ?�� 100** in `server/index.ts` so the initial load matches what `refreshAll()` fetches.\n\n4. **Update `renderSettings()`** to fetch `/status` and populate `#pushover-status` with \"Configured ?��\" or \"Not configured\" based on whether the token is non-empty.\n\n5. **Apply `PadleCandy` more broadly** as the display/heading font if that matches the user's intent (they explicitly asked for it). Keep `Satoshi` for body text to preserve readability.\n\n6. **Fix `start.bat`** to avoid killing unrelated Bun processes ?�� use a PID file.\n\n---\n\n## 5. File ?� Issue Cross-Reference\n\n| File | Issue |\n|---|---|\n| `hook/agent-gate-hook.ps1` line 90 | ISSUE 1 (critical: `exit 2` causes double approval) |\n| `ui/app.js` `clearLog()` | ISSUE 2 & 3 (no server-side clear) |\n| `ui/index.html` CSS | ISSUE 4 (PadleCandy not applied to headings broadly) |\n| `ui/app.js` `renderSettings()` | ISSUE 5 (pushover-status never updated) |\n| `server/index.ts` websocket `open` | ISSUE 6 (init history capped at 20) |\n| `start.bat` | ISSUE 7 (kills all bun processes) |\n"
+    },
+    "context": "File: c:\\nonesi lodge\\.agents\\audit-agent-gate.md",
+    "timestamp": 1796776290450,
+    "status": "rejected",
+    "decided_at": 1796776410451,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776165763-jzk105",
+    "agent": "kiro",
+    "tool": "execute_pwsh",
+    "params": {
+      "command": "Get-ChildItem \"c:\\nonesi lodge\\.agents\\\" -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Path \"c:\\nonesi lodge\\.agents\\\" -Force -ErrorAction SilentlyContinue | Out-Null; Write-Host \"done\"",
+      "description": "Check .agents directory",
+      "cwd": null,
+      "run_in_background": false,
+      "timeout": null
+    },
+    "context": "Command: Get-ChildItem \"c:\\nonesi lodge\\.agents\\\" -ErrorAction SilentlyContinue; New-Item -ItemType Directory...",
+    "timestamp": 1796776165763,
+    "status": "rejected",
+    "decided_at": 1796776285764,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776161720-mjvigg",
+    "agent": "kiro",
+    "tool": "execute_pwsh",
+    "params": {
+      "command": "Get-ChildItem \"c:\\nonesi lodge\\agent-gate\\\" -ErrorAction SilentlyContinue; Test-Path \"c:\\nonesi lodge\\agent-gate\\history.json\"",
+      "description": "Check agent-gate root directory and history file",
+      "cwd": null,
+      "run_in_background": false,
+      "timeout": null
+    },
+    "context": "Command: Get-ChildItem \"c:\\nonesi lodge\\agent-gate\\\" -ErrorAction SilentlyContinue; Test-Path \"c:\\nonesi lodg...",
+    "timestamp": 1796776161720,
+    "status": "rejected",
+    "decided_at": 1796776281722,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776050977-1pdbpc",
+    "agent": "kiro",
+    "tool": "execute_pwsh",
+    "params": {
+      "command": "Get-ChildItem \"c:\\nonesi lodge\\agent-gate\\ui\\fonts\\\" -ErrorAction SilentlyContinue; Get-ChildItem \"c:\\nonesi lodge\\agent-gate\\ui\\\" -ErrorAction SilentlyContinue",
+      "description": "List UI directory and fonts subfolder",
+      "cwd": null,
+      "run_in_background": false,
+      "timeout": null
+    },
+    "context": "Command: Get-ChildItem \"c:\\nonesi lodge\\agent-gate\\ui\\fonts\\\" -ErrorAction SilentlyContinue; Get-ChildItem \"c...",
+    "timestamp": 1796776050978,
+    "status": "rejected",
+    "decided_at": 1796776170985,
+    "decided_by": "timeout"
+  }
+]

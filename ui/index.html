@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Gate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face {
+  font-family: 'PadleCandy';
+  src: url('fonts/PadleCandy.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* ── RESET + TOKENS ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:        #0d0a1a;
+  --surface:   #150f24;
+  --surface-2: #1e1535;
+  --surface-3: #261c42;
+  --border:    rgba(249,115,22,0.12);
+  --border-2:  rgba(249,115,22,0.25);
+  --ink:       #fef3e2;
+  --muted:     #9d7fa8;
+  --accent:    #f97316;
+  --accent-bg: rgba(249,115,22,0.12);
+  --accent-b:  rgba(249,115,22,0.3);
+  --gold:      #fbbf24;
+  --gold-bg:   rgba(251,191,36,0.1);
+  --pink:      #ec4899;
+  --green:     #22c55e;
+  --green-bg:  rgba(34,197,94,0.1);
+  --green-b:   rgba(34,197,94,0.25);
+  --red:       #ef4444;
+  --red-bg:    rgba(239,68,68,0.1);
+  --red-b:     rgba(239,68,68,0.25);
+  --amber:     #fbbf24;
+  --amber-bg:  rgba(251,191,36,0.1);
+  --amber-b:   rgba(251,191,36,0.25);
+  --radius:    12px;
+  --mono:      'Geist Mono', 'Fira Code', monospace;
+  --sans:      'Satoshi', system-ui, sans-serif;
+}
+html{
+  background: radial-gradient(ellipse at center, #120d20 0%, #0d0a1a 100%);
+  color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  transition: background 0.3s, color 0.3s;
+}
+body{min-height:100svh;display:flex;flex-direction:column;transition: background 0.3s, color 0.3s;}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+img{display:block}
+
+/* ── LIGHT MODE ── */
+body.light {
+  --bg: #fdf6ec;
+  --surface: #fff8f0;
+  --surface-2: #fef3e2;
+  --surface-3: #fde8cc;
+  --border: rgba(249,115,22,0.2);
+  --border-2: rgba(249,115,22,0.4);
+  --ink: #1a0a00;
+  --muted: #8b5e3c;
+}
+body.light { background: var(--bg); }
+body.light .sidebar { background: var(--surface); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(249,115,22,0.2);border-radius:3px}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:auto 1fr;min-height:100svh}
+@media(max-width:768px){.app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  grid-row:1/-1;
+  background: radial-gradient(ellipse at 50% -20%, rgba(249,115,22,0.08) 0%, var(--surface) 60%);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100svh;
+  overflow-y:auto;
+}
+@media(max-width:768px){.sidebar{grid-row:auto;height:auto;position:static;border-right:none;border-bottom:1px solid var(--border)}}
+
+.sidebar-logo{
+  padding:20px 20px 16px;
+  display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-logo-avatar{
+  width:44px;height:44px;border-radius:50%;
+  background:linear-gradient(135deg,rgba(249,115,22,0.2),rgba(251,191,36,0.1));
+  border:2px solid rgba(249,115,22,0.4);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;overflow:hidden;
+  box-shadow:0 0 12px rgba(249,115,22,0.3),0 0 24px rgba(249,115,22,0.15);
+}
+.sidebar-logo-avatar svg{
+  width:36px;height:48px;
+  transform:translateY(4px);
+}
+.sidebar-logo-text{
+  font-family: 'PadleCandy', cursive;
+  font-size:18px;font-weight:800;letter-spacing:-0.01em;
+  background:linear-gradient(135deg, #f97316 0%, #fbbf24 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.sidebar-logo-sub{font-size:10px;color:var(--pink);font-weight:500}
+
+.sidebar-status{
+  margin:12px 12px 0;
+  padding:10px 12px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;color:var(--muted);
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .3s}
+@keyframes connectedPulse{
+  0%,100%{box-shadow:0 0 4px var(--accent);}
+  50%{box-shadow:0 0 10px var(--accent),0 0 20px rgba(249,115,22,0.4);}
+}
+.status-dot.connected{background:var(--accent);animation:connectedPulse 2s ease infinite}
+.status-dot.disconnected{background:var(--red)}
+
+.sidebar-nav{padding:12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:9px;
+  font-size:13px;font-weight:500;color:var(--muted);
+  background:transparent;border:none;width:100%;text-align:left;
+  transition:background .15s,color .15s,border-left .15s,padding-left .15s;position:relative;
+}
+.nav-btn:hover{background:var(--surface-3);color:var(--ink)}
+.nav-btn.active{
+  border-left:2px solid var(--accent);
+  padding-left:10px;
+  background:var(--accent-bg);
+  color:var(--ink);
+}
+.nav-btn svg{flex-shrink:0;opacity:.7}
+.nav-btn.active svg{opacity:1}
+.nav-badge{
+  font-family: 'PadleCandy', cursive;
+  margin-left:auto;min-width:20px;height:18px;
+  background:var(--red);color:#fff;
+  border-radius:999px;font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 5px;
+}
+
+.sidebar-foot{
+  padding:12px;border-top:1px solid var(--border);
+  font-size:11px;color:var(--muted);text-align:center;
+  font-family:var(--mono);
+}
+
+/* ── TOPBAR ── */
+.topbar{
+  grid-column:2;
+  padding:16px 24px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:var(--surface);position:sticky;top:0;z-index:10;
+}
+@media(max-width:768px){.topbar{grid-column:1}}
+.topbar-title{font-size:15px;font-weight:700;letter-spacing:-0.01em}
+.topbar-meta{font-size:12px;color:var(--muted)}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+
+/* ── MAIN ── */
+.main{grid-column:2;padding:24px;overflow-y:auto}
+@media(max-width:768px){.main{grid-column:1}}
+
+/* ── VIEWS ── */
+.view{display:none}
+.view.active{display:block}
+
+/* ── EMPTY STATE ── */
+.empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:80px 24px;text-align:center;gap:12px;
+}
+.empty-icon{
+  width:52px;height:52px;border-radius:16px;
+  background:var(--surface-2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--accent);margin-bottom:4px;
+}
+.empty h3{font-family:'PadleCandy',cursive;font-size:15px;font-weight:600;color:var(--ink)}
+.empty p{font-size:13px;color:var(--muted);max-width:28ch;line-height:1.6}
+
+/* ── MINIFIG IDLE ANIMATION ── */
+@keyframes minifigFloat {
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+@keyframes minifigStartle {
+  0%{transform:scale(1) rotate(0deg)}
+  25%{transform:scale(1.2) rotate(-3deg)}
+  50%{transform:scale(1.2) rotate(3deg)}
+  75%{transform:scale(1.1) rotate(-1deg)}
+  100%{transform:scale(1) rotate(0deg)}
+}
+.minifig-wrap { animation: minifigFloat 3s ease-in-out infinite; display:inline-block; margin-bottom:8px; }
+.minifig-wrap.startled { animation: minifigStartle 0.5s ease; }
+
+/* ── REQUEST CARDS ── */
+.request-list{display:flex;flex-direction:column;gap:12px}
+
+@keyframes slideIn{
+  0%   { opacity:0; transform:translateY(-20px); }
+  60%  { opacity:1; transform:translateY(4px); }
+  100% { opacity:1; transform:translateY(0); }
+}
+@keyframes cardPulse{
+  0%,100%{border-color:rgba(249,115,22,0.15);}
+  50%{border-color:rgba(249,115,22,0.4);}
+}
+
+.request-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-top:1px solid rgba(249,115,22,0.2);
+  border-radius:16px;overflow:hidden;
+  transition:border-color .2s;
+  animation:slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1), cardPulse 2s ease infinite;
+}
+.request-card:hover{border-color:var(--border-2)}
+.request-card.urgent{border-color:var(--amber-b)}
+
+.request-header{
+  padding:14px 16px;
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);
+}
+.request-agent-badge{
+  font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  padding:3px 8px;border-radius:5px;
+  background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-b);
+  flex-shrink:0;
+}
+.request-tool{
+  font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink);flex:1;
+  display:flex;align-items:center;gap:7px;
+}
+.tool-icon{
+  width:24px;height:24px;border-radius:6px;
+  background:var(--surface-3);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--amber);flex-shrink:0;
+}
+.request-time{font-size:11px;color:var(--muted);font-family:var(--mono);flex-shrink:0}
+
+.request-body{padding:14px 16px}
+.request-params{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:9px;padding:12px 14px;
+  font-family:var(--mono);font-size:12px;line-height:1.65;
+  color:#a0aec0;overflow-x:auto;white-space:pre-wrap;word-break:break-all;
+  max-height:200px;overflow-y:auto;
+  margin-bottom:12px;
+}
+.request-params .param-key{color:var(--accent)}
+.request-params .param-val{color:#68d391}
+.request-params .param-val.long{color:var(--muted)}
+
+.request-context{
+  font-size:12px;color:var(--muted);
+  padding:8px 10px;
+  background:var(--surface-2);border-radius:7px;
+  border-left:2px solid var(--border-2);
+  margin-bottom:12px;
+  display:none;
+}
+.request-context.has-context{display:block}
+
+.request-timer{
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;color:var(--muted);margin-bottom:14px;
+}
+.timer-bar-wrap{flex:1;height:3px;background:var(--surface-3);border-radius:2px;overflow:hidden}
+.timer-bar{height:100%;background:linear-gradient(90deg, var(--gold) 0%, var(--accent) 50%, var(--red) 100%);border-radius:2px;transition:width 1s linear,background .3s}
+
+.request-actions{display:flex;gap:8px}
+.btn-approve{
+  flex:1;padding:11px;border-radius:10px;border:none;
+  background:var(--green-bg);color:var(--green);
+  font-family:var(--sans);font-size:13px;font-weight:700;
+  letter-spacing:.03em;
+  border:1px solid var(--green-b);
+  transition:background .2s,transform .15s,box-shadow .2s;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn-approve:hover{background:var(--green);color:#000;transform:translateY(-1px);box-shadow:0 6px 24px rgba(34,197,94,0.4)}
+.btn-reject{
+  flex:1;padding:11px;border-radius:10px;border:none;
+  background:var(--red-bg);color:var(--red);
+  font-family:var(--sans);font-size:13px;font-weight:700;
+  letter-spacing:.03em;
+  border:1px solid var(--red-b);
+  transition:background .2s,transform .15s,box-shadow .2s;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn-reject:hover{background:var(--red);color:#fff;transform:translateY(-1px);box-shadow:0 6px 20px rgba(239,68,68,0.4)}
+.btn-approve:active,.btn-reject:active{transform:scale(0.98)}
+
+/* ── KEYBOARD SHORTCUT HINT ── */
+.shortcut-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 8px;
+  font-family: var(--mono);
+  opacity: 0.7;
+}
+
+/* ── SCREEN SHAKE ── */
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-8px)}
+  40%{transform:translateX(8px)}
+  60%{transform:translateX(-6px)}
+  80%{transform:translateX(4px)}
+}
+.main.shaking { animation: shake 0.4s ease; }
+
+/* ── STREAK PILL ── */
+@keyframes streakBounce {
+  0%{transform:scale(0.5);opacity:0}
+  60%{transform:scale(1.2)}
+  80%{transform:scale(0.95)}
+  100%{transform:scale(1);opacity:1}
+}
+.streak-pill {
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f97316, #fbbf24);
+  color: #000;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.streak-pill.streak-bounce {
+  animation: streakBounce 0.4s ease;
+}
+@keyframes onFire {
+  0%,100%{box-shadow:0 0 8px #f97316,0 0 16px #f97316;border-color:#f97316}
+  50%{box-shadow:0 0 16px #ef4444,0 0 32px #ef4444;border-color:#ef4444}
+}
+.btn-approve.on-fire {
+  animation: onFire 1s ease infinite;
+  border-color: #f97316 !important;
+}
+
+/* ── PENDING BADGE BOUNCE ── */
+@keyframes badgeBounce {
+  0%,100%{transform:scale(1)}
+  30%{transform:scale(1.4)}
+  60%{transform:scale(0.9)}
+  80%{transform:scale(1.1)}
+}
+.nav-badge.bouncing { animation: badgeBounce 0.6s ease; }
+
+/* ── LOG TABLE ── */
+.log-list{display:flex;flex-direction:column;gap:1px}
+.log-item{
+  display:grid;grid-template-columns:auto 1fr auto auto;
+  align-items:center;gap:12px;
+  padding:10px 14px;
+  background:var(--surface);
+  border-radius:0;
+  border-bottom:1px solid var(--border);
+  font-size:12px;
+  transition:background .15s;
+}
+.log-item:first-child{border-radius:12px 12px 0 0}
+.log-item:last-child{border-bottom:none;border-radius:0 0 12px 12px}
+.log-item:only-child{border-radius:12px}
+.log-item:hover{background:var(--surface-2)}
+.log-status{
+  width:7px;height:7px;border-radius:50%;flex-shrink:0;
+}
+.log-status.approved{background:var(--green)}
+.log-status.rejected{background:var(--red)}
+.log-status.timeout{background:var(--muted)}
+.log-tool{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.log-agent{color:var(--muted)}
+.log-time{color:var(--muted);white-space:nowrap;text-align:right}
+.log-badge{
+  font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;
+}
+.log-badge.approved{background:var(--green-bg);color:var(--green)}
+.log-badge.rejected{background:var(--red-bg);color:var(--red)}
+.log-badge.timeout{background:var(--surface-3);color:var(--muted)}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:24px}
+.stat-card{
+  background:rgba(255,255,255,0.03);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--border);
+  border-left:2px solid var(--accent);
+  border-radius:var(--radius);padding:16px;
+  transition:border-color .2s;
+}
+.stat-card:hover{border-color:var(--border-2)}
+.stat-num{font-family:'PadleCandy',cursive;font-size:1.8rem;font-weight:700;line-height:1;color:var(--ink)}
+.stat-label{font-size:11px;color:var(--muted);margin-top:5px;font-weight:500;text-transform:uppercase;letter-spacing:.08em}
+
+/* ── SETTINGS ── */
+.settings-section{margin-bottom:28px}
+.settings-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.settings-row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.settings-row:last-child{border-bottom:none}
+.settings-row-label{font-size:13px;color:var(--ink)}
+.settings-row-desc{font-size:11px;color:var(--muted);margin-top:1px}
+.settings-input{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+  padding:7px 12px;font-family:var(--mono);font-size:12px;color:var(--ink);
+  width:220px;flex-shrink:0;
+  transition:border-color .2s;
+}
+.settings-input:focus{outline:none;border-color:var(--accent)}
+.toggle{
+  width:36px;height:20px;border-radius:999px;border:none;cursor:pointer;
+  position:relative;transition:background .2s;flex-shrink:0;
+  background:var(--surface-3);
+}
+.toggle.on{background:var(--accent)}
+.toggle::after{
+  content:'';position:absolute;top:2px;left:2px;
+  width:16px;height:16px;border-radius:50%;background:#fff;
+  transition:transform .2s;
+}
+.toggle.on::after{transform:translateX(16px)}
+.tool-tags{display:flex;flex-wrap:wrap;gap:6px;max-width:300px}
+.tool-tag{
+  font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:5px;
+  background:var(--surface-3);color:var(--muted);border:1px solid var(--border);
+}
+
+/* ── NOTIFICATION TOAST ── */
+.toast-stack{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;max-width:320px}
+.toast{
+  background:var(--surface-2);border:1px solid var(--border-2);
+  border-radius:12px;padding:12px 16px;
+  font-size:13px;color:var(--ink);
+  box-shadow:0 8px 32px rgba(0,0,0,.4);
+  animation:toastIn .25s ease;
+  display:flex;align-items:center;gap:10px;
+}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.toast.success{border-color:var(--green-b)}
+.toast.error{border-color:var(--red-b)}
+.toast-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--accent)}
+.toast.success .toast-dot{background:var(--green)}
+.toast.error .toast-dot{background:var(--red)}
+
+/* ── PENDING PULSE ── */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pending-pulse{animation:pulse 2s ease infinite}
+
+/* ── MINIFIG ── */
+@keyframes float{0%,100%{transform:translateY(0) rotate(0deg)}25%{transform:translateY(-8px) rotate(1deg)}75%{transform:translateY(-4px) rotate(-1deg)}}
+@keyframes startled{0%{transform:scale(1) rotate(0deg)}20%{transform:scale(1.15) rotate(-4deg)}40%{transform:scale(1.1) rotate(4deg)}60%{transform:scale(1.05) rotate(-2deg)}80%{transform:scale(1.02) rotate(1deg)}100%{transform:scale(1) rotate(0deg)}}
+.minifig-wrap{display:flex;justify-content:center;margin-bottom:12px;filter:drop-shadow(0 8px 24px rgba(249,115,22,0.25))}
+.minifig{animation:float 3.5s ease-in-out infinite;transform-origin:center bottom}
+.minifig.startled{animation:startled 0.6s ease forwards}
+
+
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px}
+.section-title{font-size:15px;font-weight:700}
+.section-meta{font-size:12px;color:var(--muted)}
+.btn-sm{
+  padding:6px 12px;border-radius:7px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-size:12px;font-weight:600;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.btn-sm:hover{background:var(--surface-2);color:var(--ink);border-color:var(--border-2)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-avatar">
+        <svg width="40" height="40" viewBox="0 0 90 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="ah" cx="50%" cy="40%" r="50%"><stop offset="0%" stop-color="#ffe8c8"/><stop offset="100%" stop-color="#f5c48a"/></radialGradient>
+            <radialGradient id="ab" cx="30%" cy="20%" r="70%"><stop offset="0%" stop-color="#2a2035"/><stop offset="100%" stop-color="#0d0a1a"/></radialGradient>
+            <radialGradient id="ag" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(249,115,22,0.3)"/><stop offset="100%" stop-color="rgba(249,115,22,0)"/></radialGradient>
+          </defs>
+          <ellipse cx="45" cy="60" rx="38" ry="45" fill="url(#ag)" opacity="0.5"/>
+          <ellipse cx="45" cy="12" rx="16" ry="8" fill="#1a1a2e"/>
+          <rect x="29" y="12" width="32" height="6" rx="2" fill="#1a1a2e"/>
+          <path d="M34 10 Q40 7 46 9" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <rect x="27" y="14" width="36" height="28" rx="6" fill="url(#ah)" stroke="#e8a870" stroke-width="1"/>
+          <rect x="31" y="16" width="12" height="8" rx="3" fill="rgba(255,255,255,0.12)"/>
+          <circle cx="38" cy="24" r="4" fill="white"/><circle cx="52" cy="24" r="4" fill="white"/>
+          <circle cx="39" cy="25" r="2.5" fill="#1a0a00"/><circle cx="53" cy="25" r="2.5" fill="#1a0a00"/>
+          <circle cx="40" cy="24" r="1" fill="white"/><circle cx="54" cy="24" r="1" fill="white"/>
+          <path d="M38 34 Q45 40 52 34" stroke="#c47a52" stroke-width="1.5" stroke-linecap="round" fill="rgba(180,80,40,0.4)"/>
+          <rect x="22" y="22" width="6" height="10" rx="3" fill="url(#ah)" stroke="#e8a870" stroke-width="0.5"/>
+          <rect x="62" y="22" width="6" height="10" rx="3" fill="url(#ah)" stroke="#e8a870" stroke-width="0.5"/>
+          <circle cx="45" cy="43" r="5" fill="#e8a870" stroke="#d4956a" stroke-width="1"/>
+          <rect x="18" y="46" width="54" height="38" rx="6" fill="url(#ab)" stroke="rgba(249,115,22,0.4)" stroke-width="1"/>
+          <path d="M36 46 L45 58 L36 70" fill="#1e1535" stroke="rgba(249,115,22,0.3)" stroke-width="0.5"/>
+          <path d="M54 46 L45 58 L54 70" fill="#1e1535" stroke="rgba(249,115,22,0.3)" stroke-width="0.5"/>
+          <rect x="41" y="48" width="8" height="22" rx="2" fill="#fef3e2"/>
+          <circle cx="45" cy="53" r="1" fill="#d4956a"/><circle cx="45" cy="58" r="1" fill="#d4956a"/>
+          <path d="M37 52 L44 56 L37 60 Z" fill="#ec4899"/>
+          <path d="M53 52 L46 56 L53 60 Z" fill="#ec4899"/>
+          <circle cx="45" cy="56" r="3" fill="#be185d"/>
+          <circle cx="31" cy="56" r="4" fill="#dc2626"/><circle cx="31" cy="55" r="2.5" fill="#ef4444"/>
+          <rect x="4" y="46" width="14" height="8" rx="4" fill="url(#ab)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+          <rect x="72" y="46" width="14" height="8" rx="4" fill="url(#ab)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+          <circle cx="8" cy="58" r="5" fill="url(#ah)" stroke="#e8a870" stroke-width="0.5"/>
+          <circle cx="82" cy="58" r="5" fill="url(#ah)" stroke="#e8a870" stroke-width="0.5"/>
+          <rect x="22" y="82" width="46" height="6" rx="3" fill="#1e1535"/>
+          <rect x="22" y="86" width="18" height="26" rx="4" fill="url(#ab)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+          <rect x="50" y="86" width="18" height="26" rx="4" fill="url(#ab)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+          <rect x="19" y="108" width="24" height="8" rx="4" fill="#f97316"/>
+          <rect x="47" y="108" width="24" height="8" rx="4" fill="#f97316"/>
+        </svg>
+      </div>
+      <div>
+        <div class="sidebar-logo-text">Agent Gate</div>
+        <div class="sidebar-logo-sub">by Aya Core</div>
+      </div>
+    </div>
+
+    <div class="sidebar-status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Connecting…</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-view="queue" onclick="switchView('queue')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Pending
+        <span class="nav-badge" id="queue-badge" style="display:none">0</span>
+      </button>
+      <button class="nav-btn" data-view="log" onclick="switchView('log')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Log
+      </button>
+      <button class="nav-btn" data-view="stats" onclick="switchView('stats')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Stats
+      </button>
+      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">port 3141</div>
+  </aside>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div>
+      <div class="topbar-title" id="view-title">Pending Approvals</div>
+      <div class="topbar-meta" id="view-meta">Waiting for agent requests</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-sm" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+      <button class="btn-sm" id="sounds-btn" onclick="toggleSounds()" title="Toggle sounds">🔊</button>
+      <button class="btn-sm" onclick="refreshAll()">Refresh</button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- QUEUE VIEW -->
+    <div class="view active" id="view-queue">
+      <div id="queue-container">
+        <div class="empty">
+          <div class="minifig-wrap" id="minifig-idle">
+            <svg class="minifig" width="90" height="120" viewBox="0 0 90 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="headGrad" cx="50%" cy="40%" r="50%">
+                  <stop offset="0%" stop-color="#ffe8c8"/>
+                  <stop offset="100%" stop-color="#f5c48a"/>
+                </radialGradient>
+                <radialGradient id="bodyGrad" cx="30%" cy="20%" r="70%">
+                  <stop offset="0%" stop-color="#2a2035"/>
+                  <stop offset="100%" stop-color="#0d0a1a"/>
+                </radialGradient>
+                <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="rgba(249,115,22,0.3)"/>
+                  <stop offset="100%" stop-color="rgba(249,115,22,0)"/>
+                </radialGradient>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="2" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+
+              <!-- Glow halo behind figure -->
+              <ellipse cx="45" cy="60" rx="38" ry="45" fill="url(#glowGrad)" opacity="0.5"/>
+
+              <!-- Hair -->
+              <ellipse cx="45" cy="12" rx="16" ry="8" fill="#1a1a2e"/>
+              <rect x="29" y="12" width="32" height="6" rx="2" fill="#1a1a2e"/>
+              <!-- Hair shine -->
+              <path d="M34 10 Q40 7 46 9" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+
+              <!-- Head -->
+              <rect x="27" y="14" width="36" height="28" rx="6" fill="url(#headGrad)" stroke="#e8a870" stroke-width="1"/>
+              <!-- Head highlight -->
+              <rect x="31" y="16" width="12" height="8" rx="3" fill="rgba(255,255,255,0.12)"/>
+
+              <!-- Eyes -->
+              <circle cx="38" cy="24" r="4" fill="white"/>
+              <circle cx="52" cy="24" r="4" fill="white"/>
+              <circle cx="39" cy="25" r="2.5" fill="#1a0a00"/>
+              <circle cx="53" cy="25" r="2.5" fill="#1a0a00"/>
+              <!-- Eye shine -->
+              <circle cx="40" cy="24" r="1" fill="white"/>
+              <circle cx="54" cy="24" r="1" fill="white"/>
+
+              <!-- Mouth — open/surprised -->
+              <path d="M38 34 Q45 40 52 34" stroke="#c47a52" stroke-width="1.5" stroke-linecap="round" fill="rgba(180,80,40,0.4)"/>
+
+              <!-- Ears -->
+              <rect x="22" y="22" width="6" height="10" rx="3" fill="url(#headGrad)" stroke="#e8a870" stroke-width="0.5"/>
+              <rect x="62" y="22" width="6" height="10" rx="3" fill="url(#headGrad)" stroke="#e8a870" stroke-width="0.5"/>
+
+              <!-- Neck stud (classic lego) -->
+              <circle cx="45" cy="43" r="5" fill="#e8a870" stroke="#d4956a" stroke-width="1"/>
+
+              <!-- Body — tuxedo jacket -->
+              <rect x="18" y="46" width="54" height="38" rx="6" fill="url(#bodyGrad)" stroke="rgba(249,115,22,0.4)" stroke-width="1"/>
+              <!-- Jacket lapels -->
+              <path d="M36 46 L45 58 L36 70" fill="#1e1535" stroke="rgba(249,115,22,0.3)" stroke-width="0.5"/>
+              <path d="M54 46 L45 58 L54 70" fill="#1e1535" stroke="rgba(249,115,22,0.3)" stroke-width="0.5"/>
+              <!-- White shirt -->
+              <rect x="41" y="48" width="8" height="22" rx="2" fill="#fef3e2"/>
+              <!-- Shirt buttons -->
+              <circle cx="45" cy="53" r="1" fill="#d4956a"/>
+              <circle cx="45" cy="58" r="1" fill="#d4956a"/>
+              <circle cx="45" cy="63" r="1" fill="#d4956a"/>
+
+              <!-- Bow tie -->
+              <path d="M37 52 L44 56 L37 60 Z" fill="#ec4899" filter="url(#glow)"/>
+              <path d="M53 52 L46 56 L53 60 Z" fill="#ec4899" filter="url(#glow)"/>
+              <circle cx="45" cy="56" r="3" fill="#be185d"/>
+              <!-- Bow tie shine -->
+              <path d="M39 53 L43 56" stroke="rgba(255,255,255,0.3)" stroke-width="0.8" stroke-linecap="round"/>
+
+              <!-- Rose boutonniere -->
+              <circle cx="31" cy="56" r="4" fill="#dc2626"/>
+              <circle cx="31" cy="55" r="2.5" fill="#ef4444"/>
+              <circle cx="31" cy="54" r="1.5" fill="#fca5a5"/>
+              <!-- Rose leaves -->
+              <path d="M27 58 Q29 56 31 59" stroke="#16a34a" stroke-width="1" fill="none"/>
+
+              <!-- Arms -->
+              <rect x="4" y="46" width="14" height="8" rx="4" fill="url(#bodyGrad)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+              <rect x="72" y="46" width="14" height="8" rx="4" fill="url(#bodyGrad)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+              <!-- Hands -->
+              <circle cx="8" cy="58" r="5" fill="url(#headGrad)" stroke="#e8a870" stroke-width="0.5"/>
+              <circle cx="82" cy="58" r="5" fill="url(#headGrad)" stroke="#e8a870" stroke-width="0.5"/>
+
+              <!-- Hip/waist joint -->
+              <rect x="22" y="82" width="46" height="6" rx="3" fill="#1e1535" stroke="rgba(249,115,22,0.2)" stroke-width="1"/>
+
+              <!-- Legs -->
+              <rect x="22" y="86" width="18" height="26" rx="4" fill="url(#bodyGrad)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+              <rect x="50" y="86" width="18" height="26" rx="4" fill="url(#bodyGrad)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+
+              <!-- Shoes -->
+              <rect x="19" y="108" width="24" height="8" rx="4" fill="#f97316"/>
+              <rect x="47" y="108" width="24" height="8" rx="4" fill="#f97316"/>
+              <!-- Shoe shine -->
+              <rect x="22" y="109" width="8" height="3" rx="2" fill="rgba(255,255,255,0.2)"/>
+              <rect x="50" y="109" width="8" height="3" rx="2" fill="rgba(255,255,255,0.2)"/>
+
+              <!-- Sunset sparkles -->
+              <circle cx="12" cy="30" r="1.5" fill="#fbbf24" opacity="0.8"/>
+              <circle cx="78" cy="45" r="1" fill="#ec4899" opacity="0.7"/>
+              <circle cx="15" cy="75" r="1" fill="#f97316" opacity="0.6"/>
+              <circle cx="75" cy="20" r="2" fill="#fbbf24" opacity="0.5"/>
+            </svg>
+          </div>
+          <h3>All clear</h3>
+          <p>No pending approvals. The agent is waiting for a task.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG VIEW -->
+    <div class="view" id="view-log">
+      <div class="section-header">
+        <div class="section-title">Approval Log</div>
+        <button class="btn-sm" onclick="clearLog()">Clear</button>
+      </div>
+      <div id="log-container">
+        <div class="empty">
+          <div class="empty-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <h3>No history yet</h3>
+          <p>Approved and rejected requests will appear here.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div class="view" id="view-stats">
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="stat-num" id="s-total">0</div><div class="stat-label">Total requests</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-approved" style="color:var(--green)">0</div><div class="stat-label">Approved</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-rejected" style="color:var(--red)">0</div><div class="stat-label">Rejected</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-timeout" style="color:var(--muted)">0</div><div class="stat-label">Timed out</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-pending" style="color:var(--amber)">0</div><div class="stat-label">Pending now</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-rate" style="color:var(--accent)">—</div><div class="stat-label">Approval rate</div></div>
+      </div>
+      <div class="section-header" style="margin-top:8px">
+        <div class="section-title">Most requested tools</div>
+      </div>
+      <div id="tool-breakdown" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div style="margin-top:28px">
+        <div class="section-header">
+          <div class="section-title">Activity this week</div>
+        </div>
+        <div id="heatmap-container"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div class="view" id="view-settings">
+      <div class="settings-section">
+        <div class="settings-title">Server</div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">Port</div><div class="settings-row-desc">The server listens on this port</div></div>
+          <input class="settings-input" value="3141" readonly style="color:var(--muted)">
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">Status</div><div class="settings-row-desc">WebSocket connection state</div></div>
+          <span id="settings-status" style="font-family:var(--mono);font-size:12px;color:var(--muted)">—</span>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">Sensitive tools (always require approval)</div>
+        <div class="tool-tags" id="sensitive-tags"></div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">Auto-approved tools (never blocked)</div>
+        <div class="tool-tags" id="auto-tags"></div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">Pushover notifications</div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">Status</div><div class="settings-row-desc">Configure PUSHOVER_TOKEN and PUSHOVER_USER in server/config.ts</div></div>
+          <span id="pushover-status" style="font-family:var(--mono);font-size:12px;color:var(--muted)">Not configured</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toast-stack"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
