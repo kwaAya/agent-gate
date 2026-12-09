@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Gate</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agent Gate">
+<meta name="theme-color" content="#0d0a1a">
 <link rel="icon" type="image/jpeg" href="lego-agent.jpg">
+<link rel="apple-touch-icon" href="lego-agent.jpg">
+<link rel="apple-touch-icon" sizes="180x180" href="lego-agent.jpg">
+<link rel="apple-touch-icon" sizes="152x152" href="lego-agent.jpg">
+<link rel="apple-touch-icon" sizes="120x120" href="lego-agent.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -563,7 +571,6 @@ body.light .sidebar { background: var(--surface); }
           <div class="minifig-wrap" id="minifig-idle">
             <img src="lego-agent.jpg" alt="Agent" class="minifig" style="width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:center top;border:2px solid rgba(249,115,22,0.4);box-shadow:0 0 24px rgba(249,115,22,0.3),0 0 48px rgba(249,115,22,0.15)">
           </div>
-          </div>
           <h3>All clear</h3>
           <p>No pending approvals. The agent is waiting for a task.</p>
         </div>
@@ -614,8 +621,8 @@ body.light .sidebar { background: var(--surface); }
       <div class="settings-section">
         <div class="settings-title">Server</div>
         <div class="settings-row">
-          <div><div class="settings-row-label">Port</div><div class="settings-row-desc">The server listens on this port</div></div>
-          <input class="settings-input" value="3141" readonly style="color:var(--muted)">
+          <div><div class="settings-row-label">URL</div><div class="settings-row-desc">Where this server is hosted</div></div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--accent)">${location.host}</span>
         </div>
         <div class="settings-row">
           <div><div class="settings-row-label">Status</div><div class="settings-row-desc">WebSocket connection state</div></div>

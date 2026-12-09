@@ -161,33 +161,7 @@ function renderQueue() {
     container.innerHTML = `
       <div class="empty">
         <div class="minifig-wrap" id="minifig-idle">
-          <svg class="minifig" width="60" height="80" viewBox="0 0 60 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Head -->
-            <rect x="18" y="2" width="24" height="20" rx="4" fill="#fbbf24" stroke="#f97316" stroke-width="1.5"/>
-            <!-- Eyes -->
-            <circle cx="24" cy="10" r="2.5" fill="#1a0a00"/>
-            <circle cx="36" cy="10" r="2.5" fill="#1a0a00"/>
-            <!-- Smile -->
-            <path d="M24 16 Q30 20 36 16" stroke="#1a0a00" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-            <!-- Neck -->
-            <rect x="26" y="22" width="8" height="4" fill="#f97316"/>
-            <!-- Body/Tuxedo -->
-            <rect x="12" y="26" width="36" height="28" rx="4" fill="#1a0a00" stroke="#f97316" stroke-width="1.5"/>
-            <!-- Shirt/Bow tie -->
-            <rect x="27" y="28" width="6" height="12" rx="1" fill="#fef3e2"/>
-            <path d="M25 30 L29 33 L25 36 Z" fill="#ec4899"/>
-            <path d="M35 30 L31 33 L35 36 Z" fill="#ec4899"/>
-            <circle cx="30" cy="33" r="2" fill="#ec4899"/>
-            <!-- Arms -->
-            <rect x="2" y="26" width="10" height="6" rx="3" fill="#1a0a00" stroke="#f97316" stroke-width="1"/>
-            <rect x="48" y="26" width="10" height="6" rx="3" fill="#1a0a00" stroke="#f97316" stroke-width="1"/>
-            <!-- Legs -->
-            <rect x="14" y="54" width="12" height="22" rx="4" fill="#1a0a00" stroke="#f97316" stroke-width="1.5"/>
-            <rect x="34" y="54" width="12" height="22" rx="4" fill="#1a0a00" stroke="#f97316" stroke-width="1.5"/>
-            <!-- Feet -->
-            <rect x="12" y="72" width="16" height="6" rx="3" fill="#f97316"/>
-            <rect x="32" y="72" width="16" height="6" rx="3" fill="#f97316"/>
-          </svg>
+          <img src="lego-agent.jpg" alt="Agent" class="minifig" style="width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:center top;border:2px solid rgba(249,115,22,0.4);box-shadow:0 0 24px rgba(249,115,22,0.3),0 0 48px rgba(249,115,22,0.15)">
         </div>
         <h3>All clear</h3>
         <p>No pending approvals. The agent is waiting for a task.</p>
