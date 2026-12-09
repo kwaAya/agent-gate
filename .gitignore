@@ -1,0 +1,10 @@
+node_modules/
+history.json
+hook-debug.txt
+stdin-debug.txt
+server.log
+server-err.log
+gate-test.txt
+test.txt
+*.bat
+padle-candy/

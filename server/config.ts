@@ -1,26 +1,18 @@
 /**
  * Agent Gate — config.ts
- * Edit this file to configure your setup.
+ * Secrets are read from environment variables.
+ * Set these on Railway: AGENT_GATE_SECRET, PUSHOVER_TOKEN, PUSHOVER_USER
  */
 
 export const CONFIG = {
-  // Server
-  PORT: 3141,
+  PORT: parseInt(process.env.PORT ?? "3141"),
 
-  // Secret key — agents must send this in the Authorization header
-  // Change this to something random before using
-  SECRET_KEY: "agent-gate-secret-change-me",
+  SECRET_KEY:    process.env.AGENT_GATE_SECRET ?? "agent-gate-secret-change-me",
+  PUSHOVER_TOKEN: process.env.PUSHOVER_TOKEN   ?? "",
+  PUSHOVER_USER:  process.env.PUSHOVER_USER    ?? "",
 
-  // Pushover — get your keys at https://pushover.net
-  // App token: create an app at pushover.net/apps/build
-  // User key:  find on your pushover.net dashboard
-  PUSHOVER_TOKEN: "asw68emdwafq8ydi5cip856vgi4mvs",
-  PUSHOVER_USER:  "ua2sapa3vwwt5u6xc6h41gwqtyxuhi",
+  APPROVAL_TIMEOUT_MS: 120_000,
 
-  // How long to wait for approval before auto-rejecting (ms)
-  APPROVAL_TIMEOUT_MS: 120_000, // 2 minutes
-
-  // Tools that ALWAYS require approval regardless of agent
   SENSITIVE_TOOLS: [
     "fs_write",
     "str_replace",
@@ -31,7 +23,6 @@ export const CONFIG = {
     "semantic_rename",
   ],
 
-  // Tools that are ALWAYS auto-approved (never blocked)
   AUTO_APPROVE_TOOLS: [
     "read_file",
     "read_code",
@@ -41,7 +32,6 @@ export const CONFIG = {
     "todo_list",
   ],
 
-  // Agent display names (for the UI)
   AGENT_NAMES: {
     "kiro":    "Kiro",
     "default": "Agent",

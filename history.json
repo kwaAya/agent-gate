@@ -1,5 +1,97 @@
 [
   {
+    "id": "1796778037649-nirmel",
+    "agent": "kiro",
+    "tool": "execute_pwsh",
+    "params": {
+      "command": "cd \"c:\\nonesi lodge\\agent-gate\" ; git add . ; git commit -m \"feat: env vars for secrets, railway config, gitignore\" ; gh repo create agent-gate --public --source=. --remote=origin --push 2>&1 | Select-Object -Last 6",
+      "description": "Commit and push agent-gate to new GitHub repo",
+      "cwd": null,
+      "run_in_background": false,
+      "timeout": 60000
+    },
+    "context": "Command: cd \"c:\\nonesi lodge\\agent-gate\" ; git add . ; git commit -m \"feat: env vars for secrets, railway con...",
+    "timestamp": 1796778037649,
+    "status": "rejected",
+    "decided_at": 1796778157651,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776973306-veqx57",
+    "agent": "kiro",
+    "tool": "fs_write",
+    "params": {
+      "path": "c:\\nonesi lodge\\agent-gate\\railway.json",
+      "text": "{\n  \"$schema\": \"https://railway.app/railway.schema.json\",\n  \"build\": {\n    \"builder\": \"NIXPACKS\"\n  },\n  \"deploy\": {\n    \"startCommand\": \"bun run server/index.ts\",\n    \"restartPolicyType\": \"ON_FAILURE\",\n    \"restartPolicyMaxRetries\": 5\n  }\n}\n"
+    },
+    "context": "File: c:\\nonesi lodge\\agent-gate\\railway.json",
+    "timestamp": 1796776973306,
+    "status": "rejected",
+    "decided_at": 1796777093308,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776972058-frldf9",
+    "agent": "kiro",
+    "tool": "fs_write",
+    "params": {
+      "path": "c:\\nonesi lodge\\agent-gate\\.gitignore",
+      "text": "node_modules/\nhistory.json\nhook-debug.txt\nstdin-debug.txt\nserver.log\nserver-err.log\ngate-test.txt\ntest.txt\n*.bat\npadle-candy/\n"
+    },
+    "context": "File: c:\\nonesi lodge\\agent-gate\\.gitignore",
+    "timestamp": 1796776972058,
+    "status": "rejected",
+    "decided_at": 1796777092060,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776892519-hbu1be",
+    "agent": "kiro",
+    "tool": "fs_write",
+    "params": {
+      "path": "c:\\nonesi lodge\\agent-gate\\server\\config.ts",
+      "text": "/**\n * Agent Gate ?�� config.ts\n * Secrets are read from environment variables.\n * Set these on Railway: AGENT_GATE_SECRET, PUSHOVER_TOKEN, PUSHOVER_USER\n */\n\nexport const CONFIG = {\n  PORT: parseInt(process.env.PORT ?? \"3141\"),\n\n  SECRET_KEY:    process.env.AGENT_GATE_SECRET ?? \"agent-gate-secret-change-me\",\n  PUSHOVER_TOKEN: process.env.PUSHOVER_TOKEN   ?? \"\",\n  PUSHOVER_USER:  process.env.PUSHOVER_USER    ?? \"\",\n\n  APPROVAL_TIMEOUT_MS: 120_000,\n\n  SENSITIVE_TOOLS: [\n    \"fs_write\",\n    \"str_replace\",\n    \"fs_append\",\n    \"delete_file\",\n    \"execute_pwsh\",\n    \"smart_relocate\",\n    \"semantic_rename\",\n  ],\n\n  AUTO_APPROVE_TOOLS: [\n    \"read_file\",\n    \"read_code\",\n    \"grep_search\",\n    \"file_search\",\n    \"list_directory\",\n    \"todo_list\",\n  ],\n\n  AGENT_NAMES: {\n    \"kiro\":    \"Kiro\",\n    \"default\": \"Agent\",\n  } as Record<string, string>,\n};\n"
+    },
+    "context": "File: c:\\nonesi lodge\\agent-gate\\server\\config.ts",
+    "timestamp": 1796776892519,
+    "status": "rejected",
+    "decided_at": 1796777012520,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776802227-pphg9j",
+    "agent": "kiro",
+    "tool": "str_replace",
+    "params": {
+      "path": "c:\\nonesi lodge\\agent-gate\\server\\config.ts",
+      "oldStr": "export const CONFIG = {\n  // Server\n  PORT: 3141,\n\n  // Secret key ?�� agents must send this in the Authorization header\n  // Change this to something random before using\n  SECRET_KEY: \"agent-gate-secret-change-me\",\n\n  // Pushover ?�� get your keys at https://pushover.net\n  // App token: create an app at pushover.net/apps/build\n  // User key:  find on your pushover.net dashboard\n  PUSHOVER_TOKEN: \"asw68emdwafq8ydi5cip856vgi4mvs\",   // your Pushover app token\n  PUSHOVER_USER:  \"ua2sapa3vwwt5u6xc6h41gwqtyxuhi\",   // your Pushover user key\n\n  // How long to wait for approval before auto-rejecting (ms)\n  APPROVAL_TIMEOUT_MS: 120_000, // 2 minutes\n\n  // Tools that ALWAYS require approval regardless of agent\n  SENSITIVE_TOOLS: [\n    \"fs_write\",\n    \"str_replace\",\n    \"fs_append\",\n    \"delete_file\",\n    \"execute_pwsh\",\n    \"smart_relocate\",\n    \"semantic_rename\",\n  ],\n\n  // Tools that are ALWAYS auto-approved (never blocked)\n  AUTO_APPROVE_TOOLS: [\n    \"read_file\",\n    \"read_code\",\n    \"grep_search\",\n    \"file_search\",\n    \"list_directory\",\n    \"todo_list\",\n  ],\n\n  // Agent display names (for the UI)\n  AGENT_NAMES: {\n    \"kiro\":    \"Kiro\",\n    \"default\": \"Agent\",\n  } as Record<string, string>,\n};",
+      "newStr": "export const CONFIG = {\n  // Server\n  PORT: parseInt(process.env.PORT ?? \"3141\"),\n\n  // Secret key ?�� set as AGENT_GATE_SECRET env variable on Railway\n  SECRET_KEY: process.env.AGENT_GATE_SECRET ?? \"agent-gate-secret-change-me\",\n\n  // Pushover ?�� set as PUSHOVER_TOKEN and PUSHOVER_USER env variables on Railway\n  PUSHOVER_TOKEN: process.env.PUSHOVER_TOKEN ?? \"\",\n  PUSHOVER_USER:  process.env.PUSHOVER_USER  ?? \"\",\n\n  // How long to wait for approval before auto-rejecting (ms)\n  APPROVAL_TIMEOUT_MS: 120_000,\n\n  SENSITIVE_TOOLS: [\n    \"fs_write\",\n    \"str_replace\",\n    \"fs_append\",\n    \"delete_file\",\n    \"execute_pwsh\",\n    \"smart_relocate\",\n    \"semantic_rename\",\n  ],\n\n  AUTO_APPROVE_TOOLS: [\n    \"read_file\",\n    \"read_code\",\n    \"grep_search\",\n    \"file_search\",\n    \"list_directory\",\n    \"todo_list\",\n  ],\n\n  AGENT_NAMES: {\n    \"kiro\":    \"Kiro\",\n    \"default\": \"Agent\",\n  } as Record<string, string>,\n};",
+      "replace_all": false
+    },
+    "context": "File: c:\\nonesi lodge\\agent-gate\\server\\config.ts",
+    "timestamp": 1796776802227,
+    "status": "rejected",
+    "decided_at": 1796776922229,
+    "decided_by": "timeout"
+  },
+  {
+    "id": "1796776398956-6e1cv3",
+    "agent": "kiro",
+    "tool": "execute_pwsh",
+    "params": {
+      "command": "cd \"c:\\nonesi lodge\\agent-gate\" ; git init ; git add . ; git commit -m \"Initial commit: Agent Gate server\" 2>&1 | Select-Object -Last 5",
+      "description": "Initialize git repo in agent-gate",
+      "cwd": null,
+      "run_in_background": false,
+      "timeout": null
+    },
+    "context": "Command: cd \"c:\\nonesi lodge\\agent-gate\" ; git init ; git add . ; git commit -m \"Initial commit: Agent Gate s...",
+    "timestamp": 1796776398956,
+    "status": "approved",
+    "decided_at": 1796776511094,
+    "decided_by": "user"
+  },
+  {
     "id": "1796776290450-z1p9d6",
     "agent": "kiro",
     "tool": "fs_write",
