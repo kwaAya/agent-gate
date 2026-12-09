@@ -115,7 +115,8 @@ function scheduleTimeout(id: string) {
 // ── Request handler ────────────────────────────────────────────────────────
 
 const server = Bun.serve({
-  port: CONFIG.PORT,
+  port:     CONFIG.PORT,
+  hostname: "0.0.0.0",
 
   fetch(req, server) {
     const url = new URL(req.url);
@@ -309,7 +310,6 @@ console.log(`
   ┌─────────────────────────────────────┐
   │         Agent Gate is running       │
   │                                     │
-  │  Local UI:  http://localhost:${CONFIG.PORT}  │
-  │  WebSocket: ws://localhost:${CONFIG.PORT}/ws │
+  │  Port: ${CONFIG.PORT}                         
   └─────────────────────────────────────┘
 `);
