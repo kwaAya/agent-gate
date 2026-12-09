@@ -1,6 +1,9 @@
 [phases.setup]
 nixPkgs = ["bun"]
 
+[phases.install]
+cmds = []
+
 [phases.build]
 cmds = []
 
