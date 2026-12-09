@@ -3,7 +3,7 @@
 # Kiro IDE 1.x passes JSON via stdin with snake_case fields:
 # { session_id, hook_event_name, cwd, tool_name, tool_input }
 
-$SERVER_URL = "https://core-agent-gate-production.up.railway.app"
+$SERVER_URL = "https://agent-gate-production-083bcb00.up.railway.app"
 $SECRET_KEY = "aya-core-gate-2026"
 
 $SENSITIVE = @(
